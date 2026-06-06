@@ -1,0 +1,1232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Star Citizen Mining Calculator</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800&family=Space+Grotesk:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+    :root { color-scheme: dark; }
+    body { font-family: 'Space Grotesk', sans-serif; background:#020617; }
+    .orbitron { font-family: 'Orbitron', monospace; }
+    .glass { backdrop-filter: blur(12px); background: rgba(15,23,42,0.7); border:1px solid rgba(94,234,212,0.15); }
+    .glow { box-shadow: 0 0 40px rgba(6,182,212,0.15), inset 0 0 20px rgba(6,182,212,0.05); }
+    .grid-bg { background-image: 
+        linear-gradient(rgba(6,182,212,0.08) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(6,182,212,0.08) 1px, transparent 1px);
+        background-size: 40px 40px;
+    }
+    input[type=range] { accent-color:#06b6d4; }
+    .scroll::-webkit-scrollbar { width:8px; }
+    .scroll::-webkit-scrollbar-track { background:#0f172a; }
+    .scroll::-webkit-scrollbar-thumb { background:#06b6d4; border-radius:4px; }
+    .tier-low { background: linear-gradient(90deg,#64748b,#475569); }
+    .tier-functional { background: linear-gradient(90deg,#22c55e,#16a34a); }
+    .tier-high { background: linear-gradient(90deg,#06b6d4,#0ea5e9); }
+    .tier-premium { background: linear-gradient(90deg,#f59e0b,#facc15); color:#000; }
+    .method-card { transition: all .2s; }
+    .method-card:hover { transform: translateY(-2px); }
+    .tag { font-size:10px; padding:2px 6px; border-radius:999px; border:1px solid rgba(148,163,184,.3); background:#0f172a; }
+    .tag-bonus { border-color: rgba(6,182,212,.5); background: rgba(6,182,212,.1); color:#67e8f9; }
+    .tag-gadget { border-color: rgba(168,85,247,.5); background: rgba(168,85,247,.1); color:#e9d5ff; }
+    .tag-module { border-color: rgba(245,158,11,.5); background: rgba(245,158,11,.1); color:#fcd34d; }
+    .laser-head { border:1px solid rgba(51,65,85,.8); background: rgba(2,6,23,.6); }
+    details summary::-webkit-details-marker { display:none; }
+    .line-clamp-2 { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+</style>
+</head>
+<body class="min-h-screen text-slate-200 grid-bg">
+<div class="max-w-[1400px] mx-auto p-4 lg:p-8">
+    <!-- Header -->
+    <header class="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 mb-8">
+        <div>
+            <h1 class="orbitron text-3xl lg:text-5xl font-black tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 to-teal-400">STAR CITIZEN MINING CALCULATOR</h1>
+            <p class="text-cyan-300/80 tracking-widest uppercase text-sm mt-1">Universal Mining Calculator • Ships • Lasers • Gadgets • Per-Head Modules</p>
+        </div>
+        <div class="flex gap-2">
+            <button id="saveSetupBtn" class="px-4 py-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 transition font-semibold text-sm">Save Setup</button>
+            <button id="loadSetupBtn" class="px-4 py-2 rounded-lg glass hover:border-cyan-400 transition text-sm">Load Setup</button>
+            <button id="exportLogBtn" class="px-4 py-2 rounded-lg glass hover:border-cyan-400 transition text-sm">Export Log</button>
+        </div>
+    </header>
+
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+        <!-- LEFT COLUMN -->
+        <section class="xl:col-span-5 space-y-6">
+            <!-- Ship & Loadout -->
+            <div class="glass rounded-2xl p-5 glow">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="orbitron text-xl font-bold text-cyan-300">SHIP & LOADOUT</h2>
+                    <span id="shipCargoBadge" class="text-xs px-2 py-1 rounded bg-slate-800 border border-cyan-800">Cargo: 0 SCU</span>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="text-xs uppercase tracking-wider text-slate-400">Mining Ship</label>
+                        <select id="shipSelect" class="w-full mt-1 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-cyan-500"></select>
+                    </div>
+                    <div>
+                        <label class="text-xs uppercase tracking-wider text-slate-400">Preset Loadouts</label>
+                        <select id="presetSelect" class="w-full mt-1 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-cyan-500"></select>
+                    </div>
+                </div>
+
+                <div class="mt-5">
+                    <div class="flex items-center justify-between mb-2">
+                        <h3 class="text-sm font-semibold text-slate-300">Laser Heads & Modules <span id="laserCountLabel" class="text-cyan-400"></span></h3>
+                        <span class="text-[10px] uppercase tracking-wider text-slate-500">3 slots per head • duplicates allowed</span>
+                    </div>
+                    <div id="laserSlots" class="space-y-4"></div>
+                </div>
+
+                <div class="mt-5 grid grid-cols-3 gap-3 text-center">
+                    <div class="bg-slate-950/70 rounded-lg p-3 border border-slate-800">
+                        <div class="text-[10px] uppercase text-slate-500">Power</div>
+                        <div id="statPower" class="orbitron text-xl text-cyan-300">0</div>
+                    </div>
+                    <div class="bg-slate-950/70 rounded-lg p-3 border border-slate-800">
+                        <div class="text-[10px] uppercase text-slate-500">Instability Δ</div>
+                        <div id="statInstab" class="orbitron text-xl text-teal-300">0</div>
+                    </div>
+                    <div class="bg-slate-950/70 rounded-lg p-3 border border-slate-800">
+                        <div class="text-[10px] uppercase text-slate-500">Resist Δ</div>
+                        <div id="statResist" class="orbitron text-xl text-amber-300">0</div>
+                    </div>
+                </div>
+
+                <!-- Module Stack Recommendation -->
+                <div class="mt-4 p-3 rounded-xl border border-amber-900/50 bg-amber-950/20">
+                    <div class="flex items-center justify-between mb-1">
+                        <h3 class="text-sm font-semibold text-amber-300">Module Stack Recommendation</h3>
+                        <span class="text-[10px] uppercase tracking-wider text-amber-400/70">Live • Per Rock</span>
+                    </div>
+                    <div id="moduleRecommendation" class="text-[11px] text-amber-100/90 leading-relaxed"></div>
+                    <div id="moduleRecommendationTags" class="flex flex-wrap gap-1 mt-2"></div>
+                </div>
+
+                <!-- Gadget Section -->
+                <div class="mt-5 p-3 rounded-xl border border-violet-900/50 bg-violet-950/20">
+                    <div class="flex items-center justify-between mb-2">
+                        <h3 class="text-sm font-semibold text-violet-300">Mining Gadget</h3>
+                        <span class="text-[10px] uppercase tracking-wider text-violet-400/70">Optional • One per rock</span>
+                    </div>
+                    <select id="gadgetSelect" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-violet-500"></select>
+                    <div id="gadgetDesc" class="text-[11px] text-slate-400 mt-2 leading-relaxed"></div>
+                    <div id="gadgetTags" class="flex flex-wrap gap-1 mt-2"></div>
+                    <div id="gadgetRecommendation" class="mt-3 text-[11px] text-cyan-200/90 bg-cyan-950/30 border border-cyan-900/50 rounded-lg p-2.5 leading-relaxed"></div>
+                </div>
+
+                <div class="mt-4">
+                    <details class="group">
+                        <summary class="cursor-pointer text-xs uppercase tracking-wider text-slate-400 hover:text-cyan-300 select-none">Module Glossary & Descriptions</summary>
+                        <div id="moduleGlossary" class="mt-3 grid grid-cols-1 md:grid-cols-2 gap-2 max-h-56 overflow-y-auto scroll pr-1"></div>
+                    </details>
+                </div>
+            </div>
+
+            <!-- Refining -->
+            <div class="glass rounded-2xl p-5">
+                <h2 class="orbitron text-xl font-bold text-cyan-300 mb-4">REFINING STATION & METHOD</h2>
+                
+                <label class="text-xs uppercase tracking-wider text-slate-400">Refinery Location</label>
+                <select id="refinerySelect" class="w-full mt-1 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-cyan-500 mb-4"></select>
+                
+                <div id="refineList" class="grid grid-cols-1 gap-2 max-h-[380px] overflow-y-auto scroll pr-1"></div>
+
+                <div class="mt-5">
+                    <h3 class="text-xs uppercase tracking-wider text-slate-400 mb-2">Method Comparison</h3>
+                    <div class="overflow-x-auto rounded-lg border border-slate-800">
+                        <table class="w-full text-xs">
+                            <thead class="bg-slate-950/80 text-slate-400 uppercase">
+                                <tr>
+                                    <th class="text-left py-2 px-2">Method</th>
+                                    <th class="text-right py-2 px-2">Yield</th>
+                                    <th class="text-right py-2 px-2">Time</th>
+                                    <th class="text-right py-2 px-2">Cost</th>
+                                    <th class="text-left py-2 px-2">Speed</th>
+                                    <th class="text-left py-2 px-2">Bonus</th>
+                                </tr>
+                            </thead>
+                            <tbody id="refineCompare" class="divide-y divide-slate-800/50"></tbody>
+                        </table>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-3">All 9 Star Citizen methods included. Yield affects final profit. Cost is % fee. Speed affects wait time. Deck bonuses are location-specific and automatically applied to yield/time/cost.</p>
+                </div>
+            </div>
+
+            <!-- Saved Setups -->
+            <div class="glass rounded-2xl p-5">
+                <h2 class="orbitron text-lg font-bold text-cyan-300 mb-3">SAVED SETUPS</h2>
+                <div id="savedSetups" class="space-y-2 max-h-48 overflow-y-auto scroll pr-1"></div>
+            </div>
+        </section>
+
+        <!-- RIGHT COLUMN -->
+        <section class="xl:col-span-7 space-y-6">
+            <!-- Rock Analyzer -->
+            <div class="glass rounded-2xl p-5 glow">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="orbitron text-xl font-bold text-cyan-300">ROCK ANALYZER</h2>
+                    <div id="tierBadge" class="px-3 py-1 rounded-full text-xs font-bold uppercase tier-functional">Functional</div>
+                </div>
+
+                <!-- Rock Type Selector -->
+                <div class="mb-5 p-3 rounded-xl border border-cyan-900/50 bg-cyan-950/20">
+                    <label class="text-xs uppercase tracking-wider text-cyan-300">Rock Type Preset</label>
+                    <select id="rockTypeSelect" class="w-full mt-1 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-cyan-500"></select>
+                    <div id="rockNote" class="text-[11px] text-cyan-200/80 mt-2 leading-relaxed"></div>
+                </div>
+
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div>
+                        <label class="text-xs uppercase text-slate-400">Mass (kg)</label>
+                        <input id="rockMass" type="number" value="6000" class="w-full mt-1 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="text-xs uppercase text-slate-400">Quality 0-1000</label>
+                        <input id="rockQuality" type="range" min="0" max="1000" value="750" class="w-full mt-2">
+                        <div class="text-center text-cyan-300 orbitron text-sm" id="qualityVal">750</div>
+                    </div>
+                    <div>
+                        <label class="text-xs uppercase text-slate-400">Instability (0-10)</label>
+                        <input id="rockInstab" type="number" step="0.1" value="4.2" class="w-full mt-1 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="text-xs uppercase text-slate-400">Resistance (0-1)</label>
+                        <input id="rockResist" type="number" step="0.01" value="0.45" class="w-full mt-1 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm">
+                    </div>
+                </div>
+
+                <div class="mt-5">
+                    <div class="flex items-center justify-between mb-2">
+                        <h3 class="text-sm font-semibold text-slate-300">Composition (max 4 ores)</h3>
+                        <span class="text-xs text-slate-500">Total: <span id="oreTotal">100</span>%</span>
+                    </div>
+                    <div id="oreInputs" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+                </div>
+
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mt-5">
+                    <div>
+                        <label class="text-xs uppercase text-slate-400">Travel Time (min)</label>
+                        <input id="travelTime" type="number" value="3" class="w-full mt-1 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="text-xs uppercase text-slate-400">Shatter Charge %</label>
+                        <input id="shatterCharge" type="number" value="85" class="w-full mt-1 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="text-xs uppercase text-slate-400">Extraction Rate Mod</label>
+                        <input id="extractMod" type="number" value="1.0" step="0.05" class="w-full mt-1 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm">
+                    </div>
+                    <div class="flex items-end">
+                        <button id="calcBtn" class="w-full px-4 py-2.5 rounded-lg bg-gradient-to-r from-cyan-500 to-teal-500 text-black font-bold hover:opacity-90 transition">CALCULATE</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Results -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="glass rounded-xl p-4 text-center">
+                    <div class="text-[10px] uppercase tracking-wider text-slate-500">Profit / Rock</div>
+                    <div id="resProfitRock" class="orbitron text-2xl mt-1 text-cyan-300">0 aUEC</div>
+                    <div id="resSCU" class="text-xs text-slate-500 mt-0.5">0 SCU</div>
+                </div>
+                <div class="glass rounded-xl p-4 text-center">
+                    <div class="text-[10px] uppercase tracking-wider text-slate-500">aUEC / min</div>
+                    <div id="resPerMin" class="orbitron text-2xl mt-1 text-teal-300">0</div>
+                    <div class="text-xs text-slate-500 mt-0.5">Efficiency</div>
+                </div>
+                <div class="glass rounded-xl p-4 text-center">
+                    <div class="text-[10px] uppercase tracking-wider text-slate-500">aUEC / SCU</div>
+                    <div id="resPerSCU" class="orbitron text-2xl mt-1 text-amber-300">0</div>
+                    <div class="text-xs text-slate-500 mt-0.5">Avg value</div>
+                </div>
+                <div class="glass rounded-xl p-4 text-center">
+                    <div class="text-[10px] uppercase tracking-wider text-slate-500">Time / Rock</div>
+                    <div id="resTime" class="orbitron text-2xl mt-1 text-fuchsia-300">0m</div>
+                    <div id="resSuccess" class="text-xs text-slate-500 mt-0.5">100% success</div>
+                </div>
+            </div>
+
+            <!-- Recommendation -->
+            <div class="glass rounded-2xl p-5 border-l-4 border-cyan-500">
+                <h3 class="orbitron text-lg font-bold text-cyan-300 mb-2">AI RECOMMENDATION</h3>
+                <p id="recommendText" class="text-sm text-slate-300 leading-relaxed">Configure your loadout and analyze a rock to get recommendations.</p>
+                <div id="gadgetEffectText" class="mt-2 text-xs text-violet-300"></div>
+                <div id="refineInfo" class="mt-3 text-xs text-slate-400"></div>
+            </div>
+
+            <!-- Run Logger -->
+            <div class="glass rounded-2xl p-5">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="orbitron text-lg font-bold text-cyan-300">RUN LOGGER</h2>
+                    <div class="flex gap-2">
+                        <button id="addLogBtn" class="text-xs px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700">+ Add Current</button>
+                        <button id="clearLogBtn" class="text-xs px-3 py-1.5 rounded bg-slate-800 hover:bg-red-800">Clear</button>
+                    </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-xs">
+                        <thead class="text-slate-500 uppercase">
+                            <tr class="border-b border-slate-800">
+                                <th class="text-left py-2 px-2">Time</th>
+                                <th class="text-left py-2 px-2">Ship</th>
+                                <th class="text-left py-2 px-2">Ore</th>
+                                <th class="text-right py-2 px-2">SCU</th>
+                                <th class="text-right py-2 px-2">aUEC</th>
+                                <th class="text-right py-2 px-2">aUEC/min</th>
+                            </tr>
+                        </thead>
+                        <tbody id="logBody" class="divide-y divide-slate-800/50"></tbody>
+                    </table>
+                </div>
+                <div class="mt-3 text-right text-xs text-slate-500">Total Logged: <span id="logTotal" class="text-cyan-300 font-semibold">0 aUEC</span></div>
+            </div>
+        </section>
+    </div>
+
+    <footer class="mt-12 text-center text-[10px] uppercase tracking-widest text-slate-600">
+        Unofficial fan tool • Star Citizen • For planning purposes only
+    </footer>
+</div>
+
+<!-- Modal -->
+<div id="modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+    <div class="glass rounded-2xl p-6 max-w-md w-full">
+        <h3 id="modalTitle" class="orbitron text-xl font-bold text-cyan-300 mb-3">Save Setup</h3>
+        <input id="modalInput" placeholder="Setup name..." class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm mb-4">
+        <div class="flex justify-end gap-2">
+            <button id="modalCancel" class="px-4 py-2 rounded-lg bg-slate-800">Cancel</button>
+            <button id="modalOk" class="px-4 py-2 rounded-lg bg-cyan-600 font-semibold">Save</button>
+        </div>
+    </div>
+</div>
+
+<script>
+const SHIPS = {
+    'MISC Prospector': { lasers:1, cargo:32, extract:2.2, type:'Ship' },
+    'Drake Golem': { lasers:1, cargo:32, extract:2.0, type:'Ship' },
+    'Argo MOLE': { lasers:3, cargo:96, extract:6.0, type:'Ship' },
+    'Greycat ROC': { lasers:1, cargo:0.8, extract:0.15, type:'Ground' },
+    'Greycat ROC-DS': { lasers:1, cargo:0.8, extract:0.18, type:'Ground' }
+};
+
+const LASERS = {
+    'Helix I': { power:1800, instab:+0.3, resist:-0.05, size:1 },
+    'Helix II': { power:2200, instab:+0.4, resist:-0.08, size:2 },
+    'Hofstede S1': { power:1500, instab:-0.2, resist:+0.02, size:1 },
+    'Hofstede S2': { power:1900, instab:-0.25, resist:+0.01, size:2 },
+    'Impact I': { power:2000, instab:+0.5, resist:-0.12, size:1 },
+    'Impact II': { power:2400, instab:+0.6, resist:-0.15, size:2 },
+    'Klein S1': { power:1300, instab:-0.1, resist:0, size:1 },
+    'Lancet S1': { power:1200, instab:-0.5, resist:+0.05, size:1 }
+};
+
+const MODULES = {
+    'Rieger C3': { power:1.25, instab:0.90, resist:1.00, extract:1.00, desc:'Boosts laser power but requires precision. +25% power, -10% instability.' },
+    'Focus III': { power:0.95, instab:0.85, resist:1.00, extract:1.00, window:1.40, desc:'Optimized for 95% power with 40% charge window. Precision and control.' },
+    'Surge': { power:1.40, instab:1.20, resist:1.00, extract:1.00, desc:'Boosts energy but increases instability. +40% power, +20% instability.' },
+    'Stampede': { power:1.00, instab:0.90, resist:1.00, extract:1.25, desc:'Increases mining speed 125% and stability 10%. Faster collection.' },
+    'Torrent III': { power:1.00, instab:1.00, resist:0.80, extract:1.00, desc:'Accelerates charge rate. -20% rock resistance.' },
+    'Torrent': { power:1.00, instab:1.00, resist:0.85, extract:1.00, desc:'Accelerates charge rate. -15% rock resistance.' },
+    'Torpid': { power:0.90, instab:0.70, resist:1.00, extract:1.00, desc:'Enhances optimal charge rate but 40% shatter damage risk. -10% power, -30% instability.' },
+    'Lifeline': { power:0.85, instab:0.60, resist:1.00, extract:1.00, desc:'Mitigates instability but higher catastrophic charge rate. -15% power, -40% instability.' },
+    'Optimum': { power:1.10, instab:0.95, resist:1.00, extract:1.00, desc:'Stabilizes lasers, reduces catastrophic rate. +10% power, -5% instability.' },
+    'Rime': { power:1.15, instab:1.00, resist:1.05, extract:1.00, desc:'Reduces resistance -25% and shatter damage -10%. +15% power.' },
+    'XTR-L': { power:1.20, instab:1.10, resist:1.00, extract:1.00, desc:'Wider mining window, filters inert materials. +20% power, +10% instability.' },
+    'Vaux C3': { power:0.90, instab:1.00, resist:1.00, extract:1.20, desc:'Filters inert materials, improves yield purity. -10% power, +20% extraction.' },
+    'Forel C3': { power:1.05, instab:0.98, resist:0.98, extract:1.05, desc:'Balanced efficiency across power and stability. Small all-round buffs.' },
+    'Savant': { power:0.92, instab:0.80, resist:1.00, extract:1.00, window:1.10, desc:'Advanced algorithm widens optimal window. -8% power, -20% instability, +10% window.' },
+    'Brandt': { power:1.18, instab:1.05, resist:0.97, extract:1.00, desc:'Aggressive power curve, higher fracture chance. +18% power, +5% instability, -3% resistance.' }
+};
+
+const MODULE_OPTIONS = ['', ...Object.keys(MODULES)];
+
+const GADGETS = {
+    'None': { 
+        instab:0, resist:0, cluster:0, windowSize:0, windowRate:0, 
+        desc:'No gadget equipped.', maker:'—'
+    },
+    'BoreMax': {
+        maker:'Thermyte Concern',
+        instab:-0.70, resist:+0.10, cluster:+0.30, windowSize:0, windowRate:0,
+        desc:'Heavy destabilizer. Dramatically reduces instability but slightly increases resistance. Boosts cluster yield.'
+    },
+    'Okunis': {
+        maker:'Shubin',
+        instab:-0.40, resist:0, cluster:-0.20, windowSize:+0.50, windowRate:+1.00,
+        desc:'Precision tuner. Cuts instability, widens optimal window by 50% and doubles charge rate, but reduces cluster size.'
+    },
+    'OptiMax': {
+        maker:'Greycat',
+        instab:0, resist:-0.30, cluster:+0.60, windowSize:-0.30, windowRate:0,
+        desc:'Resistance shredder. Lowers resistance 30% and boosts cluster 60%, but shrinks optimal window.'
+    },
+    'Sabir': {
+        maker:'Shubin',
+        instab:+0.15, resist:-0.50, cluster:0, windowSize:+0.50, windowRate:0,
+        desc:'Volatile cutter. Halves resistance and widens window 50%, at cost of +15% instability.'
+    },
+    'Stalwart': {
+        maker:'Thermyte',
+        instab:+0.15, resist:0, cluster:+0.30, windowSize:-0.30, windowRate:+0.50,
+        desc:'Aggressive extraction. Laser instability +15%, cluster +30%, window rate +50%, window size -30%.'
+    },
+    'WaveShift': {
+        maker:'Greycat',
+        instab:-0.35, resist:0, cluster:0, windowSize:+1.00, windowRate:-0.30,
+        desc:'Stability focused. Reduces instability 35% and doubles window size, but slows charge rate 30%.'
+    }
+};
+
+const ORES = {
+    'Quantanium': 4500,
+    'Bexalite': 3200,
+    'Taranite': 2800,
+    'Borase': 2100,
+    'Laranite': 1800,
+    'Agricium': 1500,
+    'Hephaestanite': 1200,
+    'Titanium': 950,
+    'Diamond': 850,
+    'Gold': 720,
+    'Copper': 180,
+    'Aluminum': 150,
+    'Iron': 80,
+    'Corundum': 220,
+    'Beryl': 260,
+    'Tungsten': 340,
+    'Quartz': 60,
+    'Dolivine': 1400
+};
+
+const ROCK_TYPES = {
+    'Quantanium': { instab:6.8, resist:0.55, mass:6500, quality:920, note:'Extremely volatile, time-sensitive. High instability. Use Lifeline / WaveShift / BoreMax. Crack fast.' },
+    'Bexalite': { instab:5.2, resist:0.62, mass:7000, quality:840, note:'High resistance clusters. Use Sabir / OptiMax + Torrent modules to shred resistance.' },
+    'Taranite': { instab:4.8, resist:0.58, mass:6800, quality:810, note:'Balanced high-tier. Moderate-high instability. Stampede + stability recommended.' },
+    'Agricium': { instab:3.9, resist:0.48, mass:6200, quality:760, note:'Moderate instability. Good profit. Focus III works well.' },
+    'Hephaestanite': { instab:4.2, resist:0.52, mass:6400, quality:780, note:'Slightly volatile. Rieger + Optimum combo stable.' },
+    'Laranite': { instab:3.2, resist:0.42, mass:6000, quality:730, note:'Stable mid-tier. Triple Rieger for max yield.' },
+    'Dolivine': { instab:3.5, resist:0.45, mass:5800, quality:710, note:'Underrated mid-tier. Balanced stats. Versatile builds.' },
+    'Gold': { instab:2.8, resist:0.38, mass:5500, quality:680, note:'Low instability, easy crack. Max power.' },
+    'Copper': { instab:1.8, resist:0.28, mass:5000, quality:550, note:'Very stable low value. Fast farm with Stampede.' },
+    'Titanium': { instab:2.5, resist:0.35, mass:5200, quality:620, note:'Entry industrial ore. Stable.' },
+    'Aluminum': { instab:1.6, resist:0.25, mass:4800, quality:520, note:'Very easy. Power stack.' },
+    'Iron': { instab:1.4, resist:0.22, mass:4600, quality:480, note:'Lowest tier. High volume farming.' },
+    'Tungsten': { instab:3.0, resist:0.50, mass:6000, quality:650, note:'Dense, resistant. Torrent helps.' },
+    'Borase': { instab:4.5, resist:0.60, mass:6700, quality:795, note:'High resistance. Sabir / OptiMax recommended.' },
+    'Corundum': { instab:2.9, resist:0.40, mass:5400, quality:640, note:'Gem stable. Clean fracture.' },
+    'Diamond': { instab:2.7, resist:0.37, mass:5300, quality:660, note:'Valuable gem, moderate stability.' },
+    'Quartz': { instab:1.2, resist:0.20, mass:4400, quality:450, note:'Common, very stable. Max speed.' },
+    'Beryl': { instab:2.2, resist:0.32, mass:5000, quality:600, note:'Light gem, easy.' }
+};
+
+const METHODS_DEFS = {
+    'Cormack Method': { yield:0.80, time:1.05, cost:0.05, speed:'High', costLvl:'Moderate', yieldLvl:'Low' },
+    'Dinyx Solventation': { yield:0.96, time:2.90, cost:0.03, speed:'Very Low', costLvl:'Low', yieldLvl:'High' },
+    'Electrostarolysis': { yield:0.88, time:1.65, cost:0.05, speed:'Moderate', costLvl:'Moderate', yieldLvl:'Moderate' },
+    'Ferron Exchange': { yield:0.94, time:2.20, cost:0.05, speed:'Low', costLvl:'Moderate', yieldLvl:'High' },
+    'Gaskin Process': { yield:0.88, time:1.10, cost:0.08, speed:'High', costLvl:'High', yieldLvl:'Moderate' },
+    'Kazen Winnowing': { yield:0.82, time:1.60, cost:0.03, speed:'Moderate', costLvl:'Low', yieldLvl:'Low' },
+    'Pyrometric Chromalysis': { yield:0.95, time:2.30, cost:0.08, speed:'Low', costLvl:'High', yieldLvl:'High' },
+    'Thermonatic Deposition': { yield:0.87, time:2.15, cost:0.03, speed:'Low', costLvl:'Low', yieldLvl:'Moderate' },
+    'XCR Reaction': { yield:0.80, time:1.00, cost:0.08, speed:'High', costLvl:'High', yieldLvl:'Low' }
+};
+
+function makeMethods(bonusMap, deckMap={}){
+    return Object.entries(METHODS_DEFS).map(([name,def])=>{
+        const deck = deckMap[name] || {};
+        const effYield = def.yield * (1 + (deck.yield||0));
+        const effTime = def.time * (1 + (deck.time||0));
+        const effCost = def.cost * (1 + (deck.cost||0));
+        const deckTags = [];
+        if(deck.yield) deckTags.push(`${deck.yield>0?'+':''}${Math.round(deck.yield*100)}% Yield`);
+        if(deck.time) deckTags.push(`${deck.time>0?'+':''}${Math.round(deck.time*100)}% Time`);
+        if(deck.cost) deckTags.push(`${deck.cost>0?'+':''}${Math.round(deck.cost*100)}% Cost`);
+        return {
+            name,
+            ...def,
+            baseYield: def.yield,
+            baseTime: def.time,
+            baseCost: def.cost,
+            yield: effYield,
+            time: effTime,
+            cost: effCost,
+            bonus: bonusMap[name]||[],
+            deckBonus: deck,
+            deckTags
+        };
+    });
+}
+
+const REFINERIES = {
+    'ARC-L1 Wide Forest Station': makeMethods({
+        'Dinyx Solventation': ['Quantanium','Taranite'],
+        'Ferron Exchange': ['Bexalite'],
+        'Pyrometric Chromalysis': ['Borase'],
+        'Electrostarolysis': ['Quantanium'],
+        'Gaskin Process': ['Laranite']
+    },{
+        'Dinyx Solventation': { yield:0.04, time:-0.05 },
+        'Ferron Exchange': { cost:-0.20 },
+        'Pyrometric Chromalysis': { yield:0.02 },
+        'Gaskin Process': { time:-0.10 }
+    }),
+    'CRU-L1 Ambitious Dream Station': makeMethods({
+        'Dinyx Solventation': ['Quantanium'],
+        'Ferron Exchange': ['Laranite'],
+        'Gaskin Process': ['Gold'],
+        'Pyrometric Chromalysis': ['Bexalite'],
+        'Thermonatic Deposition': ['Agricium']
+    },{
+        'Pyrometric Chromalysis': { yield:0.05 },
+        'Thermonatic Deposition': { cost:-0.30 },
+        'Dinyx Solventation': { time:-0.08 },
+        'Cormack Method': { yield:0.03 }
+    }),
+    'HUR-L1 Green Glade Station': makeMethods({
+        'Dinyx Solventation': ['Quantanium'],
+        'Ferron Exchange': ['Bexalite','Taranite'],
+        'XCR Reaction': ['Agricium'],
+        'Kazen Winnowing': ['Copper','Aluminum'],
+        'Electrostarolysis': ['Titanium']
+    },{
+        'Electrostarolysis': { yield:0.04, cost:-0.10 },
+        'Kazen Winnowing': { time:-0.15 },
+        'Ferron Exchange': { yield:0.02 },
+        'XCR Reaction': { cost:-0.15 }
+    }),
+    'HUR-L2 Faithful Dream Station': makeMethods({
+        'Dinyx Solventation': ['Quantanium'],
+        'Pyrometric Chromalysis': ['Borase','Hephaestanite'],
+        'Cormack Method': ['Titanium','Iron'],
+        'Ferron Exchange': ['Taranite'],
+        'Thermonatic Deposition': ['Diamond']
+    },{
+        'Ferron Exchange': { yield:0.05 },
+        'Pyrometric Chromalysis': { time:-0.10 },
+        'Cormack Method': { cost:-0.25 },
+        'Thermonatic Deposition': { yield:0.03 }
+    }),
+    'MIC-L1 Shallow Frontier Station': makeMethods({
+        'Dinyx Solventation': ['Quantanium','Agricium'],
+        'Thermonatic Deposition': ['Hephaestanite'],
+        'Kazen Winnowing': ['Copper','Beryl'],
+        'Gaskin Process': ['Laranite'],
+        'Electrostarolysis': ['Gold']
+    },{
+        'Dinyx Solventation': { yield:0.06 },
+        'Thermonatic Deposition': { time:-0.12 },
+        'Gaskin Process': { cost:-0.10 },
+        'Electrostarolysis': { yield:0.02 }
+    }),
+    'ARC-L4 Faint Glen Station': makeMethods({
+        'Dinyx Solventation': ['Quantanium'],
+        'Pyrometric Chromalysis': ['Hephaestanite'],
+        'Electrostarolysis': ['Diamond','Corundum'],
+        'Ferron Exchange': ['Bexalite'],
+        'XCR Reaction': ['Tungsten']
+    },{
+        'Pyrometric Chromalysis': { yield:0.04, cost:-0.05 },
+        'XCR Reaction': { time:-0.20 },
+        'Electrostarolysis': { cost:-0.15 },
+        'Ferron Exchange': { time:-0.05 }
+    })
+};
+
+const PRESETS = [
+    { 
+        name:'MOLE Multicrew - Helix II / Hofstede / Impact II',
+        ship:'Argo MOLE',
+        lasers:['Helix II','Hofstede S2','Impact II'],
+        laserModules:[
+            ['Rieger C3','Rieger C3','Rieger C3'],
+            ['Focus III','Torrent III',''],
+            ['Surge','Surge','']
+        ],
+        gadget:'BoreMax'
+    },
+    { 
+        name:'Prospector Hofstede + Focus III',
+        ship:'MISC Prospector',
+        lasers:['Hofstede S1'],
+        laserModules:[['Focus III','','']],
+        gadget:'WaveShift'
+    },
+    { 
+        name:'Prospector Helix + 3x Rieger',
+        ship:'MISC Prospector',
+        lasers:['Helix I'],
+        laserModules:[['Rieger C3','Rieger C3','Rieger C3']],
+        gadget:'Okunis'
+    },
+    { 
+        name:'Golem Lancet Stable',
+        ship:'Drake Golem',
+        lasers:['Lancet S1'],
+        laserModules:[['Focus III','Torrent III','']],
+        gadget:'WaveShift'
+    },
+    { 
+        name:'ROC-DS Impact',
+        ship:'Greycat ROC-DS',
+        lasers:['Impact I'],
+        laserModules:[['Surge','','']],
+        gadget:'OptiMax'
+    }
+];
+
+const state = {
+    ship: 'MISC Prospector',
+    lasers: ['Hofstede S1'],
+    laserModules: [['Focus III','','']],
+    gadget: 'WaveShift',
+    refinery: Object.keys(REFINERIES)[0],
+    refineIdx: 1,
+    log: JSON.parse(localStorage.getItem('sc_mining_log')||'[]'),
+    setups: JSON.parse(localStorage.getItem('sc_mining_setups')||'[]'),
+    rockType: 'Quantanium'
+};
+
+// DOM
+const shipSelect = document.getElementById('shipSelect');
+const presetSelect = document.getElementById('presetSelect');
+const laserSlots = document.getElementById('laserSlots');
+const refineList = document.getElementById('refineList');
+const oreInputs = document.getElementById('oreInputs');
+const refinerySelect = document.getElementById('refinerySelect');
+const refineCompare = document.getElementById('refineCompare');
+const gadgetSelect = document.getElementById('gadgetSelect');
+const gadgetDesc = document.getElementById('gadgetDesc');
+const gadgetTags = document.getElementById('gadgetTags');
+const rockTypeSelect = document.getElementById('rockTypeSelect');
+const rockNote = document.getElementById('rockNote');
+
+function initSelects(){
+    shipSelect.innerHTML = Object.keys(SHIPS).map(s=>`<option>${s}</option>`).join('');
+    presetSelect.innerHTML = `<option value="">Custom...</option>` + PRESETS.map((p,i)=>`<option value="${i}">${p.name}</option>`).join('');
+    refinerySelect.innerHTML = Object.keys(REFINERIES).map(r=>`<option ${r===state.refinery?'selected':''}>${r}</option>`).join('');
+    shipSelect.value = state.ship;
+    gadgetSelect.innerHTML = Object.entries(GADGETS).map(([name,g])=>{
+        const label = name==='None' ? '— None —' : `${name} (${g.maker})`;
+        return `<option value="${name}" ${name===state.gadget?'selected':''}>${label}</option>`;
+    }).join('');
+    rockTypeSelect.innerHTML = Object.keys(ROCK_TYPES).map(r=>`<option ${r===state.rockType?'selected':''}>${r}</option>`).join('');
+    renderGadgetInfo();
+    renderRockNote();
+}
+function renderGadgetInfo(){
+    const g = GADGETS[state.gadget] || GADGETS['None'];
+    gadgetDesc.textContent = g.desc || '';
+    const tags = [];
+    if(g.instab) tags.push(`Instability ${(g.instab>0?'+':'')}${Math.round(g.instab*100)}%`);
+    if(g.resist) tags.push(`Resistance ${(g.resist>0?'+':'')}${Math.round(g.resist*100)}%`);
+    if(g.cluster) tags.push(`Cluster ${(g.cluster>0?'+':'')}${Math.round(g.cluster*100)}%`);
+    if(g.windowSize) tags.push(`Window Size ${(g.windowSize>0?'+':'')}${Math.round(g.windowSize*100)}%`);
+    if(g.windowRate) tags.push(`Window Rate ${(g.windowRate>0?'+':'')}${Math.round(g.windowRate*100)}%`);
+    gadgetTags.innerHTML = tags.map(t=>`<span class="tag tag-gadget">${t}</span>`).join('') || `<span class="text-[10px] text-slate-600">No modifiers</span>`;
+}
+function renderRockNote(){
+    const rt = ROCK_TYPES[state.rockType];
+    rockNote.textContent = rt ? rt.note : '';
+}
+function renderLasers(){
+    const count = SHIPS[state.ship].lasers;
+    document.getElementById('laserCountLabel').textContent = `(${count} slot${count>1?'s':''})`;
+    document.getElementById('shipCargoBadge').textContent = `Cargo: ${SHIPS[state.ship].cargo} SCU`;
+    
+    while(state.lasers.length < count) state.lasers.push(Object.keys(LASERS)[0]);
+    while(state.lasers.length > count) state.lasers.pop();
+    while(state.laserModules.length < count) state.laserModules.push(['','','']);
+    while(state.laserModules.length > count) state.laserModules.pop();
+    state.laserModules = state.laserModules.map(arr => {
+        const a = [...arr];
+        while(a.length<3) a.push('');
+        return a.slice(0,3);
+    });
+
+    laserSlots.innerHTML = '';
+    for(let i=0;i<count;i++){
+        const laserVal = state.lasers[i] || Object.keys(LASERS)[0];
+        const mods = state.laserModules[i] || ['','',''];
+        const laserOptions = Object.keys(LASERS).map(l=>`<option ${l===laserVal?'selected':''}>${l}</option>`).join('');
+        
+        const modSelectsHTML = [0,1,2].map(sIdx=>{
+            const mVal = mods[sIdx] || '';
+            const opts = MODULE_OPTIONS.map(m=>{
+                const desc = m ? MODULES[m]?.desc || '' : 'Empty slot';
+                const selected = m===mVal ? 'selected' : '';
+                const label = m || '— Empty —';
+                return `<option value="${m}" ${selected} title="${desc.replace(/"/g,'&quot;')}">${label}</option>`;
+            }).join('');
+            const descText = mVal ? MODULES[mVal]?.desc || '' : 'Empty slot - no effect';
+            return `<div class="modSlot">
+                <div class="text-[10px] uppercase text-slate-600 mb-1">Mod ${String.fromCharCode(65+sIdx)}</div>
+                <select data-head="${i}" data-slot="${sIdx}" class="modSel w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs" title="${descText.replace(/"/g,'&quot;')}">${opts}</select>
+                <div class="modDesc text-[9px] text-slate-500 mt-1 leading-tight min-h-[32px] line-clamp-2">${descText}</div>
+            </div>`;
+        }).join('');
+
+        laserSlots.innerHTML += `
+        <div class="laser-head rounded-xl p-3">
+            <div class="flex items-center gap-2 mb-2">
+                <span class="text-[10px] uppercase tracking-wider text-slate-500 w-14">HEAD ${i+1}</span>
+                <select data-idx="${i}" class="laserSel flex-1 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm">
+                    ${laserOptions}
+                </select>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+                ${modSelectsHTML}
+            </div>
+        </div>`;
+    }
+}
+function renderModuleGlossary(){
+    const el = document.getElementById('moduleGlossary');
+    if(!el) return;
+    el.innerHTML = Object.entries(MODULES).map(([name,m])=>{
+        const stats = [];
+        if(m.power && m.power!==1) stats.push(`Power ${(m.power>1?'+':'')}${Math.round((m.power-1)*100)}%`);
+        if(m.instab && m.instab!==1) stats.push(`Instab ${(m.instab>1?'+':'')}${Math.round((m.instab-1)*100)}%`);
+        if(m.resist && m.resist!==1) stats.push(`Resist ${(m.resist>1?'+':'')}${Math.round((m.resist-1)*100)}%`);
+        if(m.extract && m.extract!==1) stats.push(`Extract +${Math.round((m.extract-1)*100)}%`);
+        if(m.window) stats.push(`Window +${Math.round((m.window-1)*100)}%`);
+        return `<div class="p-2 rounded-lg bg-slate-950 border border-slate-800">
+            <div class="text-xs font-semibold text-cyan-300">${name}</div>
+            <div class="text-[11px] text-slate-400 leading-snug mt-0.5">${m.desc}</div>
+            <div class="text-[10px] text-slate-500 mt-1">${stats.join(' • ')||'Utility'}</div>
+        </div>`;
+    }).join('');
+}
+function renderRefine(){
+    const methods = REFINERIES[state.refinery];
+    refineList.innerHTML = methods.map((r,i)=>{
+        const active = state.refineIdx===i;
+        const deckTags = r.deckTags?.length ? `<div class="flex gap-1 mt-1 flex-wrap">${r.deckTags.map(t=>`<span class="tag tag-bonus">${t}</span>`).join('')}</div>` : '';
+        return `<label class="method-card flex items-center justify-between p-3 rounded-lg border cursor-pointer ${active?'border-cyan-500 bg-cyan-950/30':'border-slate-800 bg-slate-950/50 hover:border-cyan-800'}">
+            <div class="flex items-center gap-3">
+                <input type="radio" name="refine" value="${i}" ${active?'checked':''} class="accent-cyan-500">
+                <div>
+                    <div class="text-sm font-semibold">${r.name}</div>
+                    <div class="text-[11px] text-slate-500">Yield ${(r.yield*100).toFixed(0)}% • ${r.time.toFixed(2)}h • Cost ${(r.cost*100).toFixed(1)}%</div>
+                    <div class="flex gap-1 mt-1 flex-wrap">
+                        <span class="tag">Speed: ${r.speed}</span>
+                        <span class="tag">Cost: ${r.costLvl}</span>
+                        <span class="tag">Yield: ${r.yieldLvl}</span>
+                    </div>
+                    ${deckTags}
+                </div>
+            </div>
+            <span class="text-[10px] px-2 py-0.5 rounded bg-slate-800 border border-slate-700 max-w-[120px] text-right">${r.bonus.length? r.bonus.join(', ') : 'General'}</span>
+        </label>`;
+    }).join('');
+
+    refineCompare.innerHTML = methods.map((r,i)=>{
+        const active = state.refineIdx===i;
+        return `<tr class="${active?'bg-cyan-950/20':''}">
+            <td class="py-2 px-2 font-semibold ${active?'text-cyan-300':''}">${r.name}</td>
+            <td class="py-2 px-2 text-right">${(r.yield*100).toFixed(0)}%</td>
+            <td class="py-2 px-2 text-right">${r.time.toFixed(2)}h</td>
+            <td class="py-2 px-2 text-right">${(r.cost*100).toFixed(1)}%</td>
+            <td class="py-2 px-2">${r.speed}</td>
+            <td class="py-2 px-2 text-slate-400">${r.bonus.join(', ')||'—'}</td>
+        </tr>`;
+    }).join('');
+}
+function renderOres(){
+    oreInputs.innerHTML = '';
+    const defaults = [
+        { ore: state.rockType, pct:100 },
+        { ore:'Bexalite', pct:0 },
+        { ore:'Taranite', pct:0 },
+        { ore:'Borase', pct:0 }
+    ];
+    defaults.forEach((d,i)=>{
+        oreInputs.innerHTML += `
+        <div class="flex gap-2">
+            <select class="oreSel flex-1 bg-slate-900 border border-slate-700 rounded-lg px-2 py-2 text-sm">
+                ${Object.keys(ORES).map(o=>`<option ${o===d.ore?'selected':''}>${o}</option>`).join('')}
+            </select>
+            <input type="number" value="${d.pct}" min="0" max="100" class="orePct w-20 bg-slate-900 border border-slate-700 rounded-lg px-2 py-2 text-sm text-right">
+            <span class="text-slate-600 pt-2">%</span>
+        </div>`;
+    });
+}
+function applyRockPreset(type){
+    const rt = ROCK_TYPES[type];
+    if(!rt) return;
+    state.rockType = type;
+    document.getElementById('rockInstab').value = rt.instab;
+    document.getElementById('rockResist').value = rt.resist;
+    document.getElementById('rockMass').value = rt.mass;
+    document.getElementById('rockQuality').value = rt.quality;
+    document.getElementById('qualityVal').textContent = rt.quality;
+    renderRockNote();
+    // Update composition
+    const sels = document.querySelectorAll('.oreSel');
+    const pcts = document.querySelectorAll('.orePct');
+    if(sels.length){
+        sels[0].value = type in ORES ? type : sels[0].value;
+        pcts[0].value = 100;
+        for(let i=1;i<pcts.length;i++) pcts[i].value = 0;
+        document.getElementById('oreTotal').textContent = 100;
+    }
+    updateGadgetRecommendation();
+    updateModuleRecommendation();
+    calculate();
+}
+function computeLoadoutStats(){
+    let totalPower = 0;
+    let totalInstab = 0;
+    let totalResist = 0;
+    let totalExtractMod = 1;
+
+    state.lasers.forEach((laserName, i)=>{
+        const base = LASERS[laserName];
+        if(!base) return;
+        const mods = state.laserModules[i] || [];
+        let powerMult = 1, instabMult = 1, resistMult = 1, extractMult = 1;
+        mods.forEach(m=>{
+            if(!m) return;
+            const md = MODULES[m];
+            if(!md) return;
+            powerMult *= md.power ?? 1;
+            instabMult *= md.instab ?? 1;
+            resistMult *= md.resist ?? 1;
+            extractMult *= md.extract ?? 1;
+        });
+        totalPower += base.power * powerMult;
+        totalInstab += base.instab * instabMult;
+        totalResist += base.resist * resistMult;
+        totalExtractMod *= extractMult;
+    });
+
+    return {
+        power: Math.round(totalPower),
+        instab: +totalInstab.toFixed(2),
+        resist: +totalResist.toFixed(2),
+        extractMod: +totalExtractMod.toFixed(2)
+    };
+}
+function updateStats(){
+    const stats = computeLoadoutStats();
+    document.getElementById('statPower').textContent = stats.power.toLocaleString();
+    document.getElementById('statInstab').textContent = (stats.instab>=0?'+':'')+stats.instab;
+    document.getElementById('statResist').textContent = (stats.resist>=0?'+':'')+stats.resist;
+    document.getElementById('extractMod').value = stats.extractMod.toFixed(2);
+}
+function getQualityTier(q){
+    if(q>=900) return {name:'Premium', cls:'tier-premium', action:'Keep for max profit • Sell refined'};
+    if(q>=700) return {name:'High', cls:'tier-high', action:'Excellent • Refine with high yield method'};
+    if(q>=500) return {name:'Functional', cls:'tier-functional', action:'Good • Standard refine'};
+    return {name:'Low', cls:'tier-low', action:'Sell raw or discard'};
+}
+function updateGadgetRecommendation(){
+    const instab = parseFloat(document.getElementById('rockInstab').value)||0;
+    const resist = parseFloat(document.getElementById('rockResist').value)||0;
+    const mass = parseFloat(document.getElementById('rockMass').value)||0;
+    const quality = parseFloat(document.getElementById('rockQuality').value)||0;
+    const tips = [];
+
+    if(instab >= 5.5){
+        tips.push('⚠ Very unstable → <b>BoreMax</b> (-70% instab) or <b>WaveShift</b> (-35% + double window)');
+    }else if(instab >= 4){
+        tips.push('High instability → <b>BoreMax</b> or <b>Okunis</b> (-40%) for control');
+    }else if(instab >= 2.5){
+        tips.push('Moderate instability → <b>WaveShift</b> or <b>Okunis</b> to widen window');
+    }
+
+    if(resist >= 0.65){
+        tips.push('High resistance → <b>Sabir</b> (-50% resist) or <b>OptiMax</b> (-30% +60% cluster)');
+    }else if(resist >= 0.45){
+        tips.push('Moderate resistance → <b>OptiMax</b> or <b>Sabir</b> to cut resist');
+    }
+
+    if(instab >= 4 || resist >= 0.6){
+        tips.push('Tight optimal window → <b>Okunis</b> (+50% size, +100% rate) or <b>WaveShift</b> (+100% size)');
+    }
+
+    if(mass >= 7000 || quality >= 800){
+        tips.push('High value mass → <b>OptiMax</b> (+60% cluster) or <b>BoreMax</b> (+30%) for max yield');
+    }else if(mass >= 4000){
+        tips.push('Yield focus → <b>Stalwart</b> (+30% cluster, +50% rate) or <b>BoreMax</b>');
+    }
+
+    if(tips.length===0){
+        tips.push('Rock is stable → <b>Stalwart</b> or <b>OptiMax</b> for pure cluster boost');
+    }
+
+    const unique = [...new Set(tips)].slice(0,4);
+    document.getElementById('gadgetRecommendation').innerHTML = unique.map(t=>`• ${t}`).join('<br>');
+}
+function updateModuleRecommendation(){
+    const instab = parseFloat(document.getElementById('rockInstab').value)||0;
+    const resist = parseFloat(document.getElementById('rockResist').value)||0;
+    const mass = parseFloat(document.getElementById('rockMass').value)||0;
+    const quality = parseFloat(document.getElementById('rockQuality').value)||0;
+    const oreSel = document.querySelector('.oreSel');
+    const primaryOre = oreSel ? oreSel.value : '';
+    const laserName = state.lasers[0] || '';
+    const laser = LASERS[laserName] || { power:1500 };
+
+    let stack = [];
+    let reason = '';
+    let tags = [];
+
+    if(resist >= 0.65){
+        stack = ['Rieger C3','Surge','Rieger C3'];
+        reason = `High resistance (${(resist*100).toFixed(0)}%) → Stack raw power to overcome resistance. Surge spikes charge, dual Rieger sustains pressure.`;
+        tags = ['Power Focus','Resistance Break'];
+    }
+    else if(instab >= 5.0){
+        stack = ['Lifeline','Optimum','Rime'];
+        reason = `Very high instability (${instab.toFixed(1)}) → Prioritize stability and shatter mitigation. Lifeline + Optimum calm the laser, Rime cuts shatter damage.`;
+        tags = ['Stability','Survival'];
+    }
+    else if(primaryOre === 'Quantanium' && instab < 4.0 && resist < 0.5 && quality >= 700){
+        stack = ['Stampede','Lifeline','Rieger C3'];
+        reason = `Safe Quantanium → Balance speed and safety. Stampede boosts extraction 25%, Lifeline tames volatility, Rieger adds clean power.`;
+        tags = ['Quantanium','Speed+Safety'];
+    }
+    else if(instab >= 3.0 && instab < 5.0 && resist >= 0.4 && resist < 0.65){
+        stack = ['Torrent III','Focus III','Torrent III'];
+        reason = `Need faster charge & window control → Dual Torrent III drops resistance and accelerates charge, Focus III widens optimal window for consistent cracking.`;
+        tags = ['Charge Rate','Window'];
+    }
+    else if(instab < 2.5 && resist < 0.4){
+        stack = ['Rieger C3','Rieger C3','Rieger C3'];
+        reason = `Max yield on easy rocks → Triple Rieger for maximum power and clean fractures. Low risk allows full aggression.`;
+        tags = ['Max Yield','Aggressive'];
+    }
+    else {
+        if(laserName.includes('Lancet') || laserName.includes('Hofstede')){
+            stack = ['Focus III','Torrent III','Rieger C3'];
+            reason = `Stable laser base → Focus for precision window, Torrent to shave resistance, Rieger for finishing power.`;
+            tags = ['Balanced','Precision'];
+        }else{
+            stack = ['Focus III','Rieger C3','Optimum'];
+            reason = `Balanced setup → Focus widens window, Rieger adds power, Optimum stabilizes spikes.`;
+            tags = ['Balanced'];
+        }
+    }
+
+    if(laser.power < 1500 && resist >= 0.5){
+        if(!stack.includes('Surge')){
+            stack[1] = 'Surge';
+            reason += ' Laser underpowered for resist → Surge injected for burst.';
+            tags.push('Burst');
+        }
+    }
+
+    const el = document.getElementById('moduleRecommendation');
+    const tagsEl = document.getElementById('moduleRecommendationTags');
+    el.innerHTML = `<div class="font-semibold text-amber-200 mb-1">${stack.join(' + ')}</div><div>${reason}</div>`;
+    tagsEl.innerHTML = tags.map(t=>`<span class="tag tag-module">${t}</span>`).join('');
+}
+function calculate(){
+    const mass = +document.getElementById('rockMass').value || 0;
+    const quality = +document.getElementById('rockQuality').value;
+    const rockInstab = +document.getElementById('rockInstab').value;
+    const rockResist = +document.getElementById('rockResist').value;
+    const travel = +document.getElementById('travelTime').value;
+    const charge = +document.getElementById('shatterCharge').value / 100;
+    const extractModInput = +document.getElementById('extractMod').value;
+
+    const oreSels = [...document.querySelectorAll('.oreSel')];
+    const orePcts = [...document.querySelectorAll('.orePct')];
+    let comps = oreSels.map((s,i)=>({ ore:s.value, pct:+orePcts[i].value||0 }));
+    const sum = comps.reduce((a,b)=>a+b.pct,0);
+    document.getElementById('oreTotal').textContent = sum;
+    if(sum!==100 && sum>0){ comps = comps.map(c=>({...c, pct:c.pct*100/sum})); }
+
+    const stats = computeLoadoutStats();
+    const gadget = GADGETS[state.gadget] || GADGETS['None'];
+
+    const baseEffInstab = Math.max(0, rockInstab + stats.instab);
+    const baseEffResist = Math.max(0, Math.min(1, rockResist + stats.resist));
+    
+    const effInstab = Math.max(0, baseEffInstab * (1 + gadget.instab));
+    const effResist = Math.max(0, Math.min(1, baseEffResist * (1 + gadget.resist)));
+
+    const windowSizeMult = 1 + gadget.windowSize;
+    const windowRateMult = 1 + gadget.windowRate;
+    const clusterMult = 1 + gadget.cluster;
+
+    const difficulty = (1+effResist) * (1+effInstab/5) * Math.log10(mass/1000+1);
+    const powerRatio = stats.power / (difficulty*400);
+    const successBase = Math.min(0.99, Math.max(0.1, powerRatio));
+    const success = Math.min(0.99, successBase * windowSizeMult);
+
+    const crackSecBase = Math.max(15, mass / Math.max(1, stats.power/8));
+    const crackSec = crackSecBase / Math.max(0.1, windowRateMult);
+
+    let scuTotal = mass * 0.00025 * charge * clusterMult;
+    const ship = SHIPS[state.ship];
+    const extractSec = (scuTotal / (ship.extract * extractModInput))*60;
+    const totalMin = (crackSec+extractSec)/60 + travel;
+
+    const method = REFINERIES[state.refinery][state.refineIdx];
+    let value = 0;
+    comps.forEach(c=>{
+        const base = ORES[c.ore]||0;
+        const bonus = method.bonus.includes(c.ore) ? 1.05 : 1;
+        value += scuTotal * (c.pct/100) * base * bonus;
+    });
+    const qualityMult = 0.8 + (quality/1000)*0.4;
+    value *= qualityMult;
+
+    const afterYield = value * method.yield;
+    const refineCost = afterYield * method.cost;
+    const finalValue = afterYield - refineCost;
+
+    const perMin = totalMin>0 ? finalValue/totalMin : 0;
+    const perSCU = scuTotal>0 ? finalValue/scuTotal : 0;
+
+    const tier = getQualityTier(quality);
+    const badge = document.getElementById('tierBadge');
+    badge.textContent = tier.name;
+    badge.className = `px-3 py-1 rounded-full text-xs font-bold uppercase ${tier.cls}`;
+
+    document.getElementById('resProfitRock').textContent = Math.round(finalValue).toLocaleString() + ' aUEC';
+    document.getElementById('resSCU').textContent = scuTotal.toFixed(2) + ' SCU';
+    document.getElementById('resPerMin').textContent = Math.round(perMin).toLocaleString();
+    document.getElementById('resPerSCU').textContent = Math.round(perSCU).toLocaleString();
+    document.getElementById('resTime').textContent = totalMin.toFixed(1)+'m';
+    document.getElementById('resSuccess').textContent = Math.round(success*100)+'% success';
+
+    const gadgetEffectLines = [];
+    if(state.gadget !== 'None'){
+        gadgetEffectLines.push(`${state.gadget} active:`);
+        if(gadget.instab) gadgetEffectLines.push(`Instability ${(gadget.instab*100).toFixed(0)}% → ${effInstab.toFixed(2)} (base ${baseEffInstab.toFixed(2)})`);
+        if(gadget.resist) gadgetEffectLines.push(`Resistance ${(gadget.resist*100).toFixed(0)}% → ${(effResist*100).toFixed(0)}% (base ${(baseEffResist*100).toFixed(0)}%)`);
+        if(gadget.cluster) gadgetEffectLines.push(`Cluster ${(gadget.cluster*100).toFixed(0)}% → SCU ${scuTotal.toFixed(2)}`);
+        if(gadget.windowSize) gadgetEffectLines.push(`Window Size +${(gadget.windowSize*100).toFixed(0)}% → Success ${Math.round(success*100)}%`);
+        if(gadget.windowRate) gadgetEffectLines.push(`Window Rate ${(gadget.windowRate*100).toFixed(0)}% → Crack ${crackSec.toFixed(0)}s`);
+    }
+    document.getElementById('gadgetEffectText').textContent = gadgetEffectLines.join(' • ') || (state.gadget==='None' ? 'No gadget equipped.' : '');
+
+    document.getElementById('recommendText').textContent = `${tier.action}. Effective power ${stats.power.toLocaleString()} vs difficulty ${difficulty.toFixed(2)}. Instability ${effInstab.toFixed(1)}, Resistance ${(effResist*100).toFixed(0)}%. Window ×${windowSizeMult.toFixed(2)}, Rate ×${windowRateMult.toFixed(2)}, Cluster ×${clusterMult.toFixed(2)}. Estimated ${totalMin.toFixed(1)} min per rock.`;
+    const deckInfo = method.deckTags.length ? ` Deck bonuses: ${method.deckTags.join(' • ')}.` : '';
+    document.getElementById('refineInfo').textContent = `Refining at ${state.refinery} using ${method.name}: Yield ${(method.yield*100).toFixed(0)}% (base ${(method.baseYield*100).toFixed(0)}%), Cost ${(method.cost*100).toFixed(1)}% (base ${(method.baseCost*100).toFixed(1)}%), Time ${method.time.toFixed(2)}h (base ${method.baseTime.toFixed(2)}h).${deckInfo} Net profit after refining: ${Math.round(finalValue).toLocaleString()} aUEC.`;
+
+    updateGadgetRecommendation();
+    updateModuleRecommendation();
+
+    return { time:Date.now(), ship:state.ship, ore:comps[0].ore, scu:scuTotal, auec:finalValue, perMin, quality, tier:tier.name, gadget:state.gadget };
+}
+
+function renderLog(){
+    const body = document.getElementById('logBody');
+    body.innerHTML = state.log.slice(-50).reverse().map(r=>{
+        const d = new Date(r.time);
+        return `<tr class="hover:bg-slate-900/50">
+            <td class="py-2 px-2 text-slate-500">${d.toLocaleTimeString()}</td>
+            <td class="py-2 px-2">${r.ship.split(' ')[1]||r.ship}</td>
+            <td class="py-2 px-2 text-cyan-300">${r.ore}</td>
+            <td class="py-2 px-2 text-right">${r.scu.toFixed(2)}</td>
+            <td class="py-2 px-2 text-right text-amber-300">${Math.round(r.auec).toLocaleString()}</td>
+            <td class="py-2 px-2 text-right text-teal-300">${Math.round(r.perMin).toLocaleString()}</td>
+        </tr>`;
+    }).join('');
+    const total = state.log.reduce((a,b)=>a+b.auec,0);
+    document.getElementById('logTotal').textContent = Math.round(total).toLocaleString()+' aUEC';
+    localStorage.setItem('sc_mining_log', JSON.stringify(state.log));
+}
+function renderSetups(){
+    const div = document.getElementById('savedSetups');
+    if(state.setups.length===0){ div.innerHTML = `<p class="text-xs text-slate-600">No saved setups yet.</p>`; return; }
+    div.innerHTML = state.setups.map((s,i)=>{
+        const laserSummary = s.lasers.map((l,idx)=>{
+            const mods = (s.laserModules && s.laserModules[idx]||[]).filter(Boolean);
+            return `${l}${mods.length?` [${mods.join('+')}]`:''}`;
+        }).join(' / ');
+        const gad = s.gadget && s.gadget!=='None' ? ` • ${s.gadget}` : '';
+        return `
+        <div class="flex items-center justify-between p-2 rounded-lg bg-slate-950 border border-slate-800">
+            <div>
+                <div class="text-sm font-semibold text-cyan-300">${s.name}</div>
+                <div class="text-[11px] text-slate-500">${s.ship} • ${laserSummary}${gad}</div>
+            </div>
+            <div class="flex gap-1">
+                <button data-load="${i}" class="text-xs px-2 py-1 rounded bg-slate-800 hover:bg-cyan-700">Load</button>
+                <button data-del="${i}" class="text-xs px-2 py-1 rounded bg-slate-800 hover:bg-red-700">×</button>
+            </div>
+        </div>`;
+    }).join('');
+}
+
+// Events
+shipSelect.addEventListener('change', e=>{
+    state.ship = e.target.value;
+    const slots = SHIPS[state.ship].lasers;
+    state.lasers = Array(slots).fill(Object.keys(LASERS)[0]);
+    state.laserModules = Array(slots).fill(null).map(()=>['','','']);
+    renderLasers();
+    updateStats();
+    updateModuleRecommendation();
+});
+presetSelect.addEventListener('change', e=>{
+    const idx = e.target.value;
+    if(idx==='') return;
+    const p = PRESETS[idx];
+    state.ship = p.ship;
+    state.lasers = [...p.lasers];
+    state.laserModules = p.laserModules.map(arr => {
+        const a=[...arr];
+        while(a.length<3)a.push('');
+        return a.slice(0,3);
+    });
+    state.gadget = p.gadget || 'None';
+    shipSelect.value = state.ship;
+    gadgetSelect.value = state.gadget;
+    renderLasers();
+    renderGadgetInfo();
+    updateStats();
+    updateModuleRecommendation();
+});
+laserSlots.addEventListener('change', e=>{
+    if(e.target.classList.contains('laserSel')){
+        const idx = +e.target.dataset.idx;
+        state.lasers[idx] = e.target.value;
+        updateStats();
+        updateModuleRecommendation();
+    }
+    if(e.target.classList.contains('modSel')){
+        const head = +e.target.dataset.head;
+        const slot = +e.target.dataset.slot;
+        if(!state.laserModules[head]) state.laserModules[head]=['','',''];
+        state.laserModules[head][slot] = e.target.value;
+        const desc = e.target.value ? MODULES[e.target.value]?.desc || '' : 'Empty slot - no effect';
+        e.target.title = desc;
+        const descDiv = e.target.parentElement.querySelector('.modDesc');
+        if(descDiv) descDiv.textContent = desc;
+        updateStats();
+    }
+});
+gadgetSelect.addEventListener('change', e=>{
+    state.gadget = e.target.value;
+    renderGadgetInfo();
+});
+refinerySelect.addEventListener('change', e=>{
+    state.refinery = e.target.value;
+    state.refineIdx = 1;
+    renderRefine();
+});
+refineList.addEventListener('change', e=>{
+    if(e.target.name==='refine'){ 
+        state.refineIdx = +e.target.value;
+        renderRefine();
+    }
+});
+rockTypeSelect.addEventListener('change', e=>{
+    applyRockPreset(e.target.value);
+});
+document.getElementById('rockQuality').addEventListener('input', e=>{
+    document.getElementById('qualityVal').textContent = e.target.value;
+    updateGadgetRecommendation();
+    updateModuleRecommendation();
+});
+['rockInstab','rockResist','rockMass'].forEach(id=>{
+    document.getElementById(id).addEventListener('input', ()=>{
+        updateGadgetRecommendation();
+        updateModuleRecommendation();
+    });
+});
+document.getElementById('calcBtn').addEventListener('click', calculate);
+document.getElementById('addLogBtn').addEventListener('click', ()=>{
+    const res = calculate();
+    state.log.push(res);
+    renderLog();
+});
+document.getElementById('clearLogBtn').addEventListener('click', ()=>{
+    if(!confirm('Clear all logged runs?')) return;
+    state.log=[];
+    localStorage.removeItem('sc_mining_log');
+    renderLog();
+});
+document.getElementById('exportLogBtn').addEventListener('click', ()=>{
+    const data = JSON.stringify(state.log,null,2);
+    const blob = new Blob([data],{type:'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href=url; a.download='sc_mining_log.json'; a.click();
+});
+
+// Modal save/load
+const modal = document.getElementById('modal');
+document.getElementById('saveSetupBtn').addEventListener('click', ()=>{
+    modal.classList.remove('hidden'); modal.classList.add('flex');
+    document.getElementById('modalTitle').textContent='Save Setup';
+    document.getElementById('modalInput').value='';
+});
+document.getElementById('modalCancel').addEventListener('click', ()=>modal.classList.add('hidden'));
+document.getElementById('modalOk').addEventListener('click', ()=>{
+    const name = document.getElementById('modalInput').value.trim()||'Unnamed';
+    state.setups.push({ 
+        name, 
+        ship:state.ship, 
+        lasers:[...state.lasers], 
+        laserModules: state.laserModules.map(a=>[...a]),
+        gadget:state.gadget,
+        refinery:state.refinery, 
+        refineIdx:state.refineIdx 
+    });
+    localStorage.setItem('sc_mining_setups', JSON.stringify(state.setups));
+    modal.classList.add('hidden');
+    renderSetups();
+});
+document.getElementById('loadSetupBtn').addEventListener('click', ()=>{
+    if(state.setups.length===0) return alert('No saved setups');
+    const name = prompt('Enter setup name or index (1-'+state.setups.length+'):');
+    const idx = parseInt(name)-1;
+    const setup = state.setups[idx] || state.setups.find(s=>s.name.toLowerCase()===name.toLowerCase());
+    if(!setup) return alert('Not found');
+    state.ship=setup.ship; 
+    state.lasers=[...setup.lasers]; 
+    state.laserModules=setup.laserModules? setup.laserModules.map(a=>[...a]) : state.laserModules;
+    state.gadget=setup.gadget||'None';
+    if(setup.refinery) state.refinery = setup.refinery;
+    if(setup.refineIdx!==undefined) state.refineIdx = setup.refineIdx;
+    shipSelect.value=state.ship;
+    refinerySelect.value=state.refinery;
+    gadgetSelect.value=state.gadget;
+    renderLasers(); renderRefine(); renderGadgetInfo(); updateStats(); updateModuleRecommendation();
+});
+document.getElementById('savedSetups').addEventListener('click', e=>{
+    const loadIdx = e.target.dataset.load;
+    const delIdx = e.target.dataset.del;
+    if(loadIdx!==undefined){
+        const s = state.setups[+loadIdx];
+        state.ship=s.ship; 
+        state.lasers=[...s.lasers]; 
+        state.laserModules = s.laserModules ? s.laserModules.map(a=>[...a]) : [['','','']];
+        state.gadget = s.gadget || 'None';
+        if(s.refinery) state.refinery=s.refinery;
+        if(s.refineIdx!==undefined) state.refineIdx=s.refineIdx;
+        shipSelect.value=state.ship;
+        refinerySelect.value=state.refinery;
+        gadgetSelect.value=state.gadget;
+        renderLasers(); renderRefine(); renderGadgetInfo(); updateStats(); updateModuleRecommendation();
+    }
+    if(delIdx!==undefined){
+        state.setups.splice(+delIdx,1);
+        localStorage.setItem('sc_mining_setups', JSON.stringify(state.setups));
+        renderSetups();
+    }
+});
+
+// Init
+initSelects();
+renderLasers();
+renderModuleGlossary();
+renderRefine();
+renderOres();
+updateStats();
+renderLog();
+renderSetups();
+applyRockPreset(state.rockType);
+calculate();
+</script>
+<script>(function(){document.addEventListener("click",function(e){var a=e.target.closest("[data-product-id]");if(!a)return;e.preventDefault();var pid=a.getAttribute("data-product-id");if(pid)parent.postMessage({type:"ecto-artifact-link-click",productId:pid},"*")})})();</script>
+</body>
+</html>
