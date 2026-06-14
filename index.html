@@ -190,12 +190,12 @@
                         <div class="text-center text-cyan-300 orbitron text-sm" id="qualityVal">750</div>
                     </div>
                     <div>
-                        <label class="text-xs uppercase text-slate-400">Instability (0-10)</label>
-                        <input id="rockInstab" type="number" step="0.1" value="4.2" class="w-full mt-1 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm">
+                        <label class="text-xs uppercase text-slate-400">Instability (1.0-10.0)</label>
+                        <input id="rockInstab" type="number" min="1.0" max="10.0" step="0.1" value="4.2" class="w-full mt-1 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm">
                     </div>
                     <div>
-                        <label class="text-xs uppercase text-slate-400">Resistance (0-1)</label>
-                        <input id="rockResist" type="number" step="0.01" value="0.45" class="w-full mt-1 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm">
+                        <label class="text-xs uppercase text-slate-400">Resistance (0.10-0.95)</label>
+                        <input id="rockResist" type="number" min="0.10" max="0.95" step="0.01" value="0.45" class="w-full mt-1 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm">
                     </div>
                 </div>
 
@@ -266,6 +266,7 @@
                         <button id="addLogBtn" class="text-xs px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700">+ Add Current</button>
                         <button id="clearLogBtn" class="text-xs px-3 py-1.5 rounded bg-slate-800 hover:bg-red-800">Clear</button>
                     </div>
+                </div>
                 <div class="overflow-x-auto">
                     <table class="w-full text-xs">
                         <thead class="text-slate-500 uppercase">
@@ -305,11 +306,13 @@
 
 <script>
 const SHIPS = {
+    'Greycat ROC': { lasers:1, cargo:0.8, extract:0.15, type:'Ground' },
+    'Greycat ROC-DS': { lasers:1, cargo:0.8, extract:0.18, type:'Ground' },
+    'ARGO Atlas Geo (2x S1, 20 SCU)': { lasers:2, cargo:20, extract:0.35, type:'Ground' },
     'MISC Prospector': { lasers:1, cargo:32, extract:2.2, type:'Ship' },
     'Drake Golem': { lasers:1, cargo:32, extract:2.0, type:'Ship' },
-    'Argo MOLE': { lasers:3, cargo:96, extract:6.0, type:'Ship' },
-    'Greycat ROC': { lasers:1, cargo:0.8, extract:0.15, type:'Ground' },
-    'Greycat ROC-DS': { lasers:1, cargo:0.8, extract:0.18, type:'Ground' }
+    'ARGO MOLE': { lasers:3, cargo:96, extract:6.0, type:'Ship' },
+    'RSI Orion': { lasers:6, cargo:17000, extract:36.0, type:'Ship' }
 };
 
 const LASERS = {
@@ -384,42 +387,58 @@ const ORES = {
     'Quantanium': 4500,
     'Bexalite': 3200,
     'Taranite': 2800,
-    'Borase': 2100,
-    'Laranite': 1800,
     'Agricium': 1500,
+    'Laranite': 1800,
+    'Lindinium': 1700,
     'Hephaestanite': 1200,
-    'Titanium': 950,
-    'Diamond': 850,
+    'Dolivine': 1400,
     'Gold': 720,
     'Copper': 180,
+    'Titanium': 950,
     'Aluminum': 150,
+    'Tungsten': 340,
     'Iron': 80,
     'Corundum': 220,
-    'Beryl': 260,
-    'Tungsten': 340,
+    'Beryl': 680,
     'Quartz': 60,
-    'Dolivine': 1400
+    'Diamond': 850,
+    'Borase': 2100,
+    'Aphorite': 2400,
+    'Hadanite': 2600,
+    'Janalite': 2500,
+    'Inert Materials': 5,
+    'Astatine': 280,
+    'Iridium': 420,
+    'Nickel': 110,
+    'Neon': 90,
+    'Helium': 70,
+    'Hydrogen': 35
 };
 
 const ROCK_TYPES = {
-    'Quantanium': { instab:6.8, resist:0.55, mass:6500, quality:920, note:'Extremely volatile, time-sensitive. High instability. Use Lifeline / WaveShift / BoreMax. Crack fast.' },
-    'Bexalite': { instab:5.2, resist:0.62, mass:7000, quality:840, note:'High resistance clusters. Use Sabir / OptiMax + Torrent modules to shred resistance.' },
-    'Taranite': { instab:4.8, resist:0.58, mass:6800, quality:810, note:'Balanced high-tier. Moderate-high instability. Stampede + stability recommended.' },
-    'Agricium': { instab:3.9, resist:0.48, mass:6200, quality:760, note:'Moderate instability. Good profit. Focus III works well.' },
-    'Hephaestanite': { instab:4.2, resist:0.52, mass:6400, quality:780, note:'Slightly volatile. Rieger + Optimum combo stable.' },
-    'Laranite': { instab:3.2, resist:0.42, mass:6000, quality:730, note:'Stable mid-tier. Triple Rieger for max yield.' },
-    'Dolivine': { instab:3.5, resist:0.45, mass:5800, quality:710, note:'Underrated mid-tier. Balanced stats. Versatile builds.' },
-    'Gold': { instab:2.8, resist:0.38, mass:5500, quality:680, note:'Low instability, easy crack. Max power.' },
-    'Copper': { instab:1.8, resist:0.28, mass:5000, quality:550, note:'Very stable low value. Fast farm with Stampede.' },
-    'Titanium': { instab:2.5, resist:0.35, mass:5200, quality:620, note:'Entry industrial ore. Stable.' },
-    'Aluminum': { instab:1.6, resist:0.25, mass:4800, quality:520, note:'Very easy. Power stack.' },
-    'Iron': { instab:1.4, resist:0.22, mass:4600, quality:480, note:'Lowest tier. High volume farming.' },
-    'Tungsten': { instab:3.0, resist:0.50, mass:6000, quality:650, note:'Dense, resistant. Torrent helps.' },
-    'Borase': { instab:4.5, resist:0.60, mass:6700, quality:795, note:'High resistance. Sabir / OptiMax recommended.' },
-    'Corundum': { instab:2.9, resist:0.40, mass:5400, quality:640, note:'Gem stable. Clean fracture.' },
-    'Diamond': { instab:2.7, resist:0.37, mass:5300, quality:660, note:'Valuable gem, moderate stability.' },
-    'Quartz': { instab:1.2, resist:0.20, mass:4400, quality:450, note:'Common, very stable. Max speed.' },
-    'Beryl': { instab:2.2, resist:0.32, mass:5000, quality:600, note:'Light gem, easy.' }
+    'Quantanium': { instab:8.5, resist:0.65, mass:6500, quality:920, window:0.12, note:'Extremely volatile, time-sensitive. High instability. Use Lifeline / WaveShift / BoreMax. Crack fast.' },
+    'Bexalite': { instab:7.2, resist:0.72, mass:7000, quality:840, window:0.10, note:'High resistance clusters. Use Sabir / OptiMax + Torrent modules to shred resistance.' },
+    'Taranite': { instab:6.8, resist:0.68, mass:6800, quality:830, window:0.14, note:'High-tier volatile ore. Significant resistance. Surge + Torrent recommended.' },
+    'Agricium': { instab:6.5, resist:0.60, mass:6200, quality:800, window:0.15, note:'High instability with moderate resistance. Balance power and stability.' },
+    'Laranite': { instab:4.2, resist:0.55, mass:6000, quality:730, window:0.18, note:'Stable mid-tier. Triple Rieger for max yield.' },
+    'Lindinium': { instab:5.8, resist:0.58, mass:6100, quality:750, window:0.16, note:'Dense industrial ore. Moderate-high instability. Use Optimum + Rime for control.' },
+    'Hephaestanite': { instab:5.5, resist:0.62, mass:6400, quality:780, window:0.14, note:'Volcanic ore, elevated instability and resistance. Rieger + Torrent combo.' },
+    'Dolivine': { instab:4.0, resist:0.50, mass:5800, quality:710, window:0.19, note:'Underrated mid-tier. Balanced stats. Versatile builds.' },
+    'Gold': { instab:3.5, resist:0.45, mass:5500, quality:680, window:0.20, note:'Low instability, easy crack. Max power.' },
+    'Copper': { instab:3.2, resist:0.42, mass:5000, quality:550, window:0.21, note:'Stable low-value ore. Fast farm with Stampede.' },
+    'Titanium': { instab:4.5, resist:0.52, mass:5200, quality:620, window:0.17, note:'Industrial ore with moderate resistance. Torrent helps.' },
+    'Aluminum': { instab:2.8, resist:0.38, mass:4800, quality:520, window:0.22, note:'Very easy. Power stack.' },
+    'Tungsten': { instab:5.0, resist:0.56, mass:6000, quality:650, window:0.16, note:'Dense, resistant. Torrent modules recommended.' },
+    'Iron': { instab:2.5, resist:0.35, mass:4600, quality:480, window:0.24, note:'Lowest tier. High volume farming.' },
+    'Corundum': { instab:4.8, resist:0.54, mass:5400, quality:640, window:0.17, note:'Gem stable. Clean fracture with Focus.' },
+    'Beryl': { instab:3.8, resist:0.46, mass:5300, quality:660, window:0.20, note:'Valuable gem, moderate stability. Balanced modules.' },
+    'Quartz': { instab:2.2, resist:0.32, mass:4400, quality:450, window:0.25, note:'Common, very stable. Max speed.' },
+    'Diamond': { instab:4.6, resist:0.53, mass:5300, quality:660, window:0.18, note:'Valuable gem, moderate stability.' },
+    'Borase': { instab:3.0, resist:0.40, mass:5700, quality:700, window:0.22, note:'Moderate resistance. OptiMax shines.' },
+    'Aphorite': { instab:6.0, resist:0.59, mass:6300, quality:790, window:0.15, note:'High-tier gem. High instability, manage with Lifeline.' },
+    'Hadanite': { instab:5.2, resist:0.51, mass:5900, quality:770, window:0.19, note:'Premium gem. Moderate-high instability. Precision cracking.' },
+    'Janalite': { instab:5.4, resist:0.57, mass:6000, quality:780, window:0.16, note:'Rare gem. Elevated resistance. Sabir + Torrent.' },
+    'Inert Materials': { instab:2.0, resist:0.30, mass:4000, quality:300, window:0.25, note:'Waste material. Very stable, low value. Skip or discard.' }
 };
 
 const METHODS_DEFS = {
@@ -538,7 +557,7 @@ const REFINERIES = {
 const PRESETS = [
     { 
         name:'MOLE Multicrew - Helix II / Hofstede / Impact II',
-        ship:'Argo MOLE',
+        ship:'ARGO MOLE',
         lasers:['Helix II','Hofstede S2','Impact II'],
         laserModules:[
             ['Rieger C3','Rieger C3','Rieger C3'],
@@ -740,7 +759,7 @@ function renderOres(){
         { ore: state.rockType, pct:100 },
         { ore:'Bexalite', pct:0 },
         { ore:'Taranite', pct:0 },
-        { ore:'Borase', pct:0 }
+        { ore:'Agricium', pct:0 }
     ];
     defaults.forEach((d,i)=>{
         oreInputs.innerHTML += `
@@ -876,7 +895,7 @@ function updateModuleRecommendation(){
 
     if(resist >= 0.65){
         stack = ['Rieger C3','Surge','Rieger C3'];
-        reason = `High resistance (${(resist*100).toFixed(0)}%) → Stack raw power to overcome resistance. Surge spikes charge, dual Rieger sustains pressure.`;
+        reason = `High resistance (${resist.toFixed(2)}) → Stack raw power to overcome resistance. Surge spikes charge, dual Rieger sustains pressure.`;
         tags = ['Power Focus','Resistance Break'];
     }
     else if(instab >= 5.0){
@@ -944,10 +963,10 @@ function calculate(){
     const gadget = GADGETS[state.gadget] || GADGETS['None'];
 
     const baseEffInstab = Math.max(0, rockInstab + stats.instab);
-    const baseEffResist = Math.max(0, Math.min(1, rockResist + stats.resist));
+    const baseEffResist = Math.max(0, Math.min(0.95, rockResist + stats.resist));
     
-    const effInstab = Math.max(0, baseEffInstab * (1 + gadget.instab));
-    const effResist = Math.max(0, Math.min(1, baseEffResist * (1 + gadget.resist)));
+    const effInstab = Math.max(1.0, Math.min(10.0, baseEffInstab * (1 + gadget.instab)));
+    const effResist = Math.max(0.10, Math.min(0.95, baseEffResist * (1 + gadget.resist)));
 
     const windowSizeMult = 1 + gadget.windowSize;
     const windowRateMult = 1 + gadget.windowRate;
@@ -998,15 +1017,15 @@ function calculate(){
     const gadgetEffectLines = [];
     if(state.gadget !== 'None'){
         gadgetEffectLines.push(`${state.gadget} active:`);
-        if(gadget.instab) gadgetEffectLines.push(`Instability ${(gadget.instab*100).toFixed(0)}% → ${effInstab.toFixed(2)} (base ${baseEffInstab.toFixed(2)})`);
-        if(gadget.resist) gadgetEffectLines.push(`Resistance ${(gadget.resist*100).toFixed(0)}% → ${(effResist*100).toFixed(0)}% (base ${(baseEffResist*100).toFixed(0)}%)`);
+        if(gadget.instab) gadgetEffectLines.push(`Instability ${(gadget.instab*100).toFixed(0)}% → ${effInstab.toFixed(1)} (base ${baseEffInstab.toFixed(1)})`);
+        if(gadget.resist) gadgetEffectLines.push(`Resistance ${(gadget.resist*100).toFixed(0)}% → ${effResist.toFixed(2)} (base ${baseEffResist.toFixed(2)})`);
         if(gadget.cluster) gadgetEffectLines.push(`Cluster ${(gadget.cluster*100).toFixed(0)}% → SCU ${scuTotal.toFixed(2)}`);
         if(gadget.windowSize) gadgetEffectLines.push(`Window Size +${(gadget.windowSize*100).toFixed(0)}% → Success ${Math.round(success*100)}%`);
         if(gadget.windowRate) gadgetEffectLines.push(`Window Rate ${(gadget.windowRate*100).toFixed(0)}% → Crack ${crackSec.toFixed(0)}s`);
     }
     document.getElementById('gadgetEffectText').textContent = gadgetEffectLines.join(' • ') || (state.gadget==='None' ? 'No gadget equipped.' : '');
 
-    document.getElementById('recommendText').textContent = `${tier.action}. Effective power ${stats.power.toLocaleString()} vs difficulty ${difficulty.toFixed(2)}. Instability ${effInstab.toFixed(1)}, Resistance ${(effResist*100).toFixed(0)}%. Window ×${windowSizeMult.toFixed(2)}, Rate ×${windowRateMult.toFixed(2)}, Cluster ×${clusterMult.toFixed(2)}. Estimated ${totalMin.toFixed(1)} min per rock.`;
+    document.getElementById('recommendText').textContent = `${tier.action}. Effective power ${stats.power.toLocaleString()} vs difficulty ${difficulty.toFixed(2)}. Instability ${effInstab.toFixed(1)}, Resistance ${effResist.toFixed(2)}. Window ×${windowSizeMult.toFixed(2)}, Rate ×${windowRateMult.toFixed(2)}, Cluster ×${clusterMult.toFixed(2)}. Estimated ${totalMin.toFixed(1)} min per rock.`;
     const deckInfo = method.deckTags.length ? ` Deck bonuses: ${method.deckTags.join(' • ')}.` : '';
     document.getElementById('refineInfo').textContent = `Refining at ${state.refinery} using ${method.name}: Yield ${(method.yield*100).toFixed(0)}% (base ${(method.baseYield*100).toFixed(0)}%), Cost ${(method.cost*100).toFixed(1)}% (base ${(method.baseCost*100).toFixed(1)}%), Time ${method.time.toFixed(2)}h (base ${method.baseTime.toFixed(2)}h).${deckInfo} Net profit after refining: ${Math.round(finalValue).toLocaleString()} aUEC.`;
 
@@ -1227,6 +1246,7 @@ renderSetups();
 applyRockPreset(state.rockType);
 calculate();
 </script>
+<script>(function(){document.addEventListener("click",function(e){var a=e.target.closest("[data-product-id]");if(!a)return;e.preventDefault();var pid=a.getAttribute("data-product-id");if(pid)parent.postMessage({type:"ecto-artifact-link-click",productId:pid},"*")})();</script>
 <script>(function(){document.addEventListener("click",function(e){var a=e.target.closest("[data-product-id]");if(!a)return;e.preventDefault();var pid=a.getAttribute("data-product-id");if(pid)parent.postMessage({type:"ecto-artifact-link-click",productId:pid},"*")})})();</script>
 </body>
 </html>
